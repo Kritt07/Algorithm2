@@ -3,11 +3,15 @@ internal static class Task06
 {
     public static void Solve(FastInput input, FastOutput output)
     {
-        int n = (int)input.Number(), low = 0, high = 0; int[] pages = new int[n];
+        int n = (int)input.Number();
+        int low = 0;
+        int high = 0;
+        int[] pages = new int[n];
 
         for (int i = 0; i < n; i++)
         {
-            pages[i] = (int)input.Number(); high += pages[i];
+            pages[i] = (int)input.Number();
+            high += pages[i];
             if (pages[i] > low) low = pages[i];
         }
 
@@ -16,8 +20,10 @@ internal static class Task06
         // Проверка границы жадно использует минимальное число томов.
         while (low < high)
         {
-            int middle = low + (high - low) / 2, volumes = 1, sum = 0;
-            
+            int middle = low + (high - low) / 2;
+            int volumes = 1;
+            int sum = 0;
+
             for (int i = 0; i < n; i++)
             {
                 if (sum + pages[i] > middle) { volumes++; sum = 0; }
