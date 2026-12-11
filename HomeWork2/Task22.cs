@@ -1,44 +1,58 @@
 namespace HomeWork2;
+
 internal static class Task22
 {
     public static void Solve(FastInput input, FastOutput output)
     {
-        int count = (int)input.Number(), common = 0;
-        byte[] packed = new byte[1024], prefix = new byte[100000], decoded = new byte[100000];
-        int[] starts = new int[1024], repeats = new int[1024];
+        int count = (int)input.Number();
+        string prefix = string.Empty;
+
         for (int line = 0; line < count; line++)
         {
-            int length = input.Token(ref packed), size = 0, depth = 0;
-            if (line > 0 && common == 0) continue;
-            for (int i = 0; i < length; i++)
+            string packed = input.ReadString();
+            if (line > 0 && prefix.Length == 0) continue;
+
+            string value = Decode(packed);
+            prefix = line == 0 ? value : CommonPrefix(prefix, value);
+        }
+
+        foreach (char letter in prefix) output.Byte(letter);
+        output.Byte('\n');
+    }
+
+    private static string CommonPrefix(string prefix, string value)
+    {
+        int matched = 0;
+        while (matched < prefix.Length && matched < value.Length && prefix[matched] == value[matched])
+            matched++;
+        return prefix[..matched];
+    }
+
+    private static string Decode(string packed)
+    {
+        var decoded = new System.Text.StringBuilder();
+        var blocks = new (int Start, int Copies)[packed.Length / 3];
+        int depth = 0;
+        for (int i = 0; i < packed.Length; i++)
+        {
+            char symbol = packed[i];
+            if (symbol >= 'a' && symbol <= 'z')
+                decoded.Append(symbol);
+            else if (symbol >= '1' && symbol <= '9')
             {
-                int c = packed[i];
-                if (c >= 'a' && c <= 'z') decoded[size++] = (byte)c;
-                else if (c >= '1' && c <= '9')
-                {
-                    if (depth == starts.Length)
-                    {
-                        int[] a = new int[depth * 2], b = new int[depth * 2];
-                        for (int j = 0; j < depth; j++) { a[j] = starts[j]; b[j] = repeats[j]; }
-                        starts = a; repeats = b;
-                    }
-                    starts[depth] = size; repeats[depth++] = c - '0'; i++; // Пропуск '['.
-                }
-                else if (c == ']')
-                {
-                    depth--; int start = starts[depth], block = size - start;
-                    for (int r = 1; r < repeats[depth]; r++)
-                        for (int j = 0; j < block; j++) decoded[size++] = decoded[start + j];
-                }
+                blocks[depth++] = (decoded.Length, symbol - '0');
+                i++; // Пропускаем открывающую скобку.
             }
-            if (line == 0) { common = size; for (int i = 0; i < size; i++) prefix[i] = decoded[i]; }
-            else
+            else if (symbol == ']')
             {
-                if (size < common) common = size;
-                int i = 0; while (i < common && prefix[i] == decoded[i]) i++;
-                common = i;
+                var (start, copies) = blocks[--depth];
+                if (copies == 1) continue;
+
+                string block = decoded.ToString(start, decoded.Length - start);
+                for (int copy = 1; copy < copies; copy++)
+                    decoded.Append(block);
             }
         }
-        for (int i = 0; i < common; i++) output.Byte(prefix[i]); output.Byte('\n');
+        return decoded.ToString();
     }
 }
