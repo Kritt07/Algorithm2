@@ -4,7 +4,7 @@ ROOT=Path(__file__).resolve().parents[1]
 out=ROOT/'delivery/solutions'; out.mkdir(parents=True,exist_ok=True)
 for task in [2,6,7,12,15,18,19,22,24,29]:
     files=['FastIO.cs',f'Task{task:02d}.cs']
-    if task in [12,29]: files.append('SuffixArray.cs')
+    if task == 29: files.append('SuffixArray.cs')
     content='using System;\nusing System.IO;\n\n'
     for name in files:
         text=(ROOT/'HomeWork2'/name).read_text(encoding='utf-8-sig')

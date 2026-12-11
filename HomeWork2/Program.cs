@@ -14,7 +14,7 @@ internal static class Program
             "2" => Task02.Solve, "6" => Task06.Solve, "7" => Task07.Solve,
             "12" => Task12.Solve, "15" => Task15.Solve, "18" => Task18.Solve,
             "19" => Task19.Solve, "22" => Task22.Solve, "24" => Task24.Solve,
-            "29" => Task29.Solve, _ => null
+            /* "29" => Task29.Solve, */ _ => null
         };
         if (solve == null)
         {

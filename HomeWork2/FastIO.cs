@@ -43,6 +43,13 @@ internal sealed class FastInput
         }
         return length;
     }
+    public string ReadString()
+    {
+        byte[] data = new byte[16384];
+        int length = Token(ref data);
+
+        return System.Text.Encoding.ASCII.GetString(data, 0, length);
+    }
 }
 internal sealed class FastOutput
 {
