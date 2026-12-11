@@ -1,39 +1,103 @@
 namespace HomeWork2;
+
 internal static class Task18
 {
     public static void Solve(FastInput input, FastOutput output)
     {
-        const int capacity = 262144;
-        int[] head = new int[capacity], keys = new int[100001], values = new int[100001], next = new int[100001];
-        int used = 0, free = 0, queries = (int)input.Number(); byte[] command = new byte[6];
+        int queries = (int)input.Number();
+        var table = new HashTable(Math.Clamp(queries, 1, 262144));
+
         for (int q = 0; q < queries; q++)
         {
-            input.Token(ref command); int key = (int)input.Number();
-            // Смешивание битов ключа перед выбором цепочки.
-            uint hash = (uint)key;
-            unchecked { hash ^= hash >> 16; hash *= 0x7feb352d; hash ^= hash >> 15; hash *= 0x846ca68b; hash ^= hash >> 16; }
-            int bucket = (int)(hash & (capacity - 1)), previous = 0, node = head[bucket];
-            while (node != 0 && keys[node] != key) { previous = node; node = next[node]; }
-            if (command[0] == 'p')
+            string command = input.ReadString();
+            int key = (int)input.Number();
+
+            if (command == "put")
             {
-                int value = (int)input.Number();
-                if (node == 0)
-                {
-                    // Удалённые узлы используются повторно.
-                    if (free != 0) { node = free; free = next[free]; } else node = ++used;
-                    keys[node] = key; next[node] = head[bucket]; head[bucket] = node;
-                }
-                values[node] = value;
+                table.Put(key, (int)input.Number());
+                continue;
             }
-            else
+
+            int value;
+            bool found = command == "delete"
+                ? table.Remove(key, out value)
+                : table.TryGetValue(key, out value);
+
+            if (found) output.Line(value);
+            else output.None();
+        }
+    }
+
+    private class HashTable
+    {
+        private class Node
+        {
+            public int Key;
+            public int Value;
+            public Node? Next;
+        }
+
+        private readonly Node?[] table;
+
+        public HashTable(int capacity)
+        {
+            table = new Node?[capacity];
+        }
+
+        private int Hash(int key)
+        {
+            return key % table.Length;
+        }
+
+        public void Put(int key, int value)
+        {
+            int index = Hash(key);
+            for (Node? node = table[index]; node != null; node = node.Next)
             {
-                if (node == 0) output.None(); else output.Line(values[node]);
-                if (node != 0 && command[0] == 'd')
+                if (node.Key == key)
                 {
-                    if (previous == 0) head[bucket] = next[node]; else next[previous] = next[node];
-                    next[node] = free; free = node;
+                    node.Value = value;
+                    return;
                 }
             }
+
+            table[index] = new Node { Key = key, Value = value, Next = table[index] };
+        }
+
+        public bool TryGetValue(int key, out int value)
+        {
+            for (Node? node = table[Hash(key)]; node != null; node = node.Next)
+            {
+                if (node.Key == key)
+                {
+                    value = node.Value;
+                    return true;
+                }
+            }
+
+            value = 0;
+            return false;
+        }
+
+        public bool Remove(int key, out int value)
+        {
+            int index = Hash(key);
+            Node? previous = null;
+            for (Node? node = table[index]; node != null; node = node.Next)
+            {
+                if (node.Key == key)
+                {
+                    if (previous == null) table[index] = node.Next;
+                    else previous.Next = node.Next;
+
+                    value = node.Value;
+                    return true;
+                }
+                previous = node;
+            }
+
+            value = 0;
+            return false;
         }
     }
 }
