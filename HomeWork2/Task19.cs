@@ -1,37 +1,95 @@
 namespace HomeWork2;
+
 internal static class Task19
 {
     public static void Solve(FastInput input, FastOutput output)
     {
-        int n = (int)input.Number(), m = (int)input.Number(), difference = m - n;
-        byte[] s = new byte[n], t = new byte[m]; input.Token(ref s); input.Token(ref t);
-        int prefix = 0, suffix = 0;
-        while (prefix < n && s[prefix] == t[prefix]) prefix++;
-        while (suffix < n && s[n - suffix - 1] == t[m - suffix - 1]) suffix++;
-        int start = n - suffix, size = m - start;
-        if (start >= prefix) { output.Line(0); return; }
-        // Для y длины p: p | (m-n), начало y лежит в [start, prefix-p].
-        // Z[p] задаёт, насколько далеко продолжается период p от start.
-        int[] z = new int[size]; int left = 0, right = 0;
-        for (int i = 1; i < size; i++)
-        {
-            if (i < right) z[i] = z[i - left] < right - i ? z[i - left] : right - i;
-            while (i + z[i] < size && t[start + z[i]] == t[start + i + z[i]]) z[i]++;
-            if (i + z[i] > right) { left = i; right = i + z[i]; }
-        }
-        long answer = 0;
-        for (int p = 1; p <= difference / p; p++)
-        {
-            if (difference % p != 0) continue;
-            answer += Count(p, difference, prefix - start, z);
-            if (p != difference / p) answer += Count(difference / p, difference, prefix - start, z);
-        }
-        output.Line(answer);
+        // По формату ввода сначала идут длины. Дальше используем s.Length и t.Length.
+        input.Number();
+        input.Number();
+
+        string s = input.ReadString();
+        string t = input.ReadString();
+
+        output.Line(CountTriples(s, t));
     }
-    private static long Count(int period, int difference, int available, int[] z)
+
+    internal static long CountTriples(string s, string t)
     {
-        if (period > available || z[period] < difference) return 0;
-        int byPrefix = available - period, byPeriod = z[period] - difference;
-        return (byPrefix < byPeriod ? byPrefix : byPeriod) + 1L;
+        int extraLength = t.Length - s.Length;
+
+        // До начала y символы совпадают без сдвига.
+        // Первое несовпадение ограничивает конец первой копии y.
+        int right = 0;
+        while (right < s.Length && s[right] == t[right])
+            right++;
+
+        // Последняя копия y и остаток строки совпадают со сдвигом.
+        // Ищем самую левую позицию, с которой это верно.
+        int left = s.Length;
+        while (left > 0 && s[left - 1] == t[left - 1 + extraLength])
+            left--;
+
+        int available = right - left;
+        if (available <= 0)
+            return 0;
+
+        // Внутри [left, right) выполняется t[i] == t[i + extraLength].
+        // При сдвиге начала на один символ добавленный блок циклически
+        // сдвигается. Длины его повторяющихся частей остаются теми же.
+        // Поэтому достаточно проверить один блок длины extraLength.
+        int[] prefix = BuildPrefixFunction(t, left, extraLength);
+
+        long answer = 0;
+
+        // Граница блока — его собственный префикс, совпадающий с суффиксом.
+        // Каждой границе длины b соответствует период extraLength - b.
+        int border = prefix[extraLength - 1];
+
+        while (true)
+        {
+            int period = extraLength - border;
+
+            // Периоды перебираются по возрастанию.
+            if (period > available)
+                break;
+
+            // Блок должен состоять из целого числа копий y.
+            if (extraLength % period == 0)
+                // Начало y можно выбрать от left до right - period включительно.
+                answer += available - period + 1;
+
+            // Пустая граница даёт период, равный длине всего блока.
+            if (border == 0)
+                break;
+
+            // Переход КМП к следующей, более короткой границе.
+            border = prefix[border - 1];
+        }
+
+        return answer;
+    }
+
+    private static int[] BuildPrefixFunction(string text, int start, int length)
+    {
+        // Работаем прямо в исходной строке, без копирования блока.
+        int[] prefix = new int[length];
+
+        for (int i = 1; i < length; i++)
+        {
+            int matched = prefix[i - 1];
+            char current = text[start + i];
+
+            // Если продолжить совпадение нельзя, пробуем более короткое.
+            while (matched > 0 && current != text[start + matched])
+                matched = prefix[matched - 1];
+
+            if (current == text[start + matched])
+                matched++;
+
+            prefix[i] = matched;
+        }
+
+        return prefix;
     }
 }
